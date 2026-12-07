@@ -10,24 +10,25 @@ registration::icp_info do_xy_yaw_icp(
   const Eigen::Matrix4f&          guess   = Eigen::Matrix4f::Identity())
 {
   auto transformationEstimation =
-    boost::make_shared<registration::TransformationEstimationLM>();
-  auto warpFunction = boost::make_shared<registration::Warp2DYaw>();
+    std::make_shared<registration::TransformationEstimationLM>();
+  auto warpFunction = std::make_shared<registration::Warp2DYaw>();
   transformationEstimation->setWarpFunction(warpFunction);
   return registration::do_icp(
     source, target, params, transformationEstimation, verbose, guess);
 }
 
-registration::icp_info do_icp(
+registration::icp_info pcl_ros_wrapper::registration::do_icp(
   const PointCloudT::ConstPtr&                                                 source,
   const PointCloudT::ConstPtr&                                                 target,
   const registration::icp_params&                                              params,
   pcl::Registration<pcl::PointXYZ, pcl::PointXYZ>::TransformationEstimationPtr estimation,
-  bool                   verbose = false,
-  const Eigen::Matrix4f& guess   = Eigen::Matrix4f::Identity())
+  bool                                                                         verbose,
+  const Eigen::Matrix4f&                                                       guess,
+  const TargetSearchPtr& target_search)
 {
   if (params.maximum_iterations == 0) {
     return registration::icp_info{
-      boost::make_shared<PointCloudT>(*target), true, Eigen::Matrix4f::Identity(), 0
+      std::make_shared<PointCloudT>(*target), true, Eigen::Matrix4f::Identity(), 0
     };
   }
 
@@ -38,13 +39,15 @@ registration::icp_info do_icp(
   icp.setRANSACOutlierRejectionThreshold(params.ransac_outlier_rejection_threshold);
   icp.setMaxCorrespondenceDistance(params.max_correspondence_distance);
   icp.setRANSACIterations(100);
+  icp.setTransformationEpsilon(params.transformation_epsilon);
 
   if (estimation) { icp.setTransformationEstimation(estimation); }
 
   icp.setInputSource(source);
   icp.setInputTarget(target);
+  if (target_search) { icp.setSearchMethodTarget(target_search, true); }
 
-  auto aligned = boost::make_shared<PointCloudT>();
+  auto aligned = std::make_shared<PointCloudT>();
   icp.align(*aligned, guess);
 
   auto msec = timer.toc();
@@ -71,8 +74,8 @@ registration::icp_info do_xyz_yaw_icp(
 {
 
   auto transformationEstimation =
-    boost::make_shared<registration::TransformationEstimationLM>();
-  auto warpFunction = boost::make_shared<registration::Warp3D>();
+    std::make_shared<registration::TransformationEstimationLM>();
+  auto warpFunction = std::make_shared<registration::Warp3D>();
   transformationEstimation->setWarpFunction(warpFunction);
   return registration::do_icp(
     source, target, params, transformationEstimation, verbose, guess);
@@ -87,8 +90,8 @@ registration::icp_info do_xy_icp(
 {
 
   auto transformationEstimation =
-    boost::make_shared<registration::TransformationEstimationLM>();
-  auto warpFunction = boost::make_shared<registration::Warp2D>();
+    std::make_shared<registration::TransformationEstimationLM>();
+  auto warpFunction = std::make_shared<registration::Warp2D>();
   transformationEstimation->setWarpFunction(warpFunction);
   return registration::do_icp(
     source, target, params, transformationEstimation, verbose, guess);
@@ -103,8 +106,8 @@ registration::icp_info do_yaw_icp(
 {
 
   auto transformationEstimation =
-    boost::make_shared<registration::TransformationEstimationLM>();
-  auto warpFunction = boost::make_shared<registration::WarpYaw>();
+    std::make_shared<registration::TransformationEstimationLM>();
+  auto warpFunction = std::make_shared<registration::WarpYaw>();
   transformationEstimation->setWarpFunction(warpFunction);
   return registration::do_icp(
     source, target, params, transformationEstimation, verbose, guess);

@@ -14,9 +14,9 @@ void pcl_ros_wrapper::segmentation::crop_ground_plane(
 {
   // Create the segmentation object for the planar model and set all the parameters
   pcl::SACSegmentation<pcl::PointXYZ> seg;
-  auto                                inliers = boost::make_shared<pcl::PointIndices>();
-  auto coefficients = boost::make_shared<pcl::ModelCoefficients>();
-  auto cloud_plane  = boost::make_shared<PointCloudT>();
+  auto                                inliers = std::make_shared<pcl::PointIndices>();
+  auto coefficients = std::make_shared<pcl::ModelCoefficients>();
+  auto cloud_plane  = std::make_shared<PointCloudT>();
   seg.setOptimizeCoefficients(true);
   seg.setModelType(pcl::SACMODEL_PLANE);
   seg.setMethodType(pcl::SAC_RANSAC);
@@ -43,7 +43,7 @@ void pcl_ros_wrapper::segmentation::crop_ground_plane(
   maxPoint[2]     = centroid[2] + ground_depth;
   auto cropPoints = filters::do_crop_box_indices(input, minPoint, maxPoint);
 
-  auto                               temp_cloud = boost::make_shared<PointCloudT>();
+  auto                               temp_cloud = std::make_shared<PointCloudT>();
   pcl::ExtractIndices<pcl::PointXYZ> extract;
   extract.setInputCloud(input);
   extract.setIndices(cropPoints);
@@ -60,9 +60,9 @@ void pcl_ros_wrapper::segmentation::crop_ground_plane_smart(
 {
   // Create the segmentation object for the planar model and set all the parameters
   pcl::SACSegmentation<pcl::PointXYZ> seg;
-  auto                                inliers = boost::make_shared<pcl::PointIndices>();
-  auto coefficients = boost::make_shared<pcl::ModelCoefficients>();
-  auto cloud_plane  = boost::make_shared<PointCloudT>();
+  auto                                inliers = std::make_shared<pcl::PointIndices>();
+  auto coefficients = std::make_shared<pcl::ModelCoefficients>();
+  auto cloud_plane  = std::make_shared<PointCloudT>();
   seg.setOptimizeCoefficients(true);
   seg.setModelType(pcl::SACMODEL_PLANE);
   seg.setMethodType(pcl::SAC_RANSAC);
@@ -76,7 +76,7 @@ void pcl_ros_wrapper::segmentation::crop_ground_plane_smart(
     return;
   }
 
-  auto                               temp_cloud = boost::make_shared<PointCloudT>();
+  auto                               temp_cloud = std::make_shared<PointCloudT>();
   pcl::ExtractIndices<pcl::PointXYZ> extract;
   extract.setInputCloud(input);
   extract.setIndices(inliers);
@@ -93,9 +93,9 @@ void pcl_ros_wrapper::segmentation::iterative_ground_plane_filter(
 {
   // Create the segmentation object for the planar model and set all the parameters
   pcl::SACSegmentation<pcl::PointXYZ> seg;
-  auto                                inliers = boost::make_shared<pcl::PointIndices>();
-  auto coefficients = boost::make_shared<pcl::ModelCoefficients>();
-  auto cloud_plane  = boost::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+  auto                                inliers = std::make_shared<pcl::PointIndices>();
+  auto coefficients = std::make_shared<pcl::ModelCoefficients>();
+  auto cloud_plane  = std::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
   seg.setOptimizeCoefficients(true);
   seg.setModelType(pcl::SACMODEL_PLANE);
   seg.setMethodType(pcl::SAC_RANSAC);
@@ -104,7 +104,7 @@ void pcl_ros_wrapper::segmentation::iterative_ground_plane_filter(
 
   int  i          = 0;
   int  nr_points  = static_cast<int>(input->size());
-  auto temp_cloud = boost::make_shared<PointCloudT>();
+  auto temp_cloud = std::make_shared<PointCloudT>();
   while (input->size() > 0.3 * nr_points && i < max_iters_plane_removal) {
     // Segment the largest planar component from the remaining cloud
     seg.setInputCloud(input);
@@ -155,7 +155,7 @@ std::vector<pcl_ros_wrapper::PointCloudT::Ptr>
   if (input->empty()) { return std::vector<PointCloudT::Ptr>(); }
 
   // Creating the KdTree object for the search method of the extraction
-  auto tree = boost::make_shared<pcl::search::KdTree<pcl::PointXYZ>>();
+  auto tree = std::make_shared<pcl::search::KdTree<pcl::PointXYZ>>();
   tree->setInputCloud(input);
 
   std::vector<pcl::PointIndices>                 cluster_indices;
@@ -169,7 +169,7 @@ std::vector<pcl_ros_wrapper::PointCloudT::Ptr>
 
   std::vector<PointCloudT::Ptr> output;
   for (const auto& point_indices : cluster_indices) {
-    auto cloud_cluster = boost::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+    auto cloud_cluster = std::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
     for (const auto& point_index : point_indices.indices) {
       cloud_cluster->push_back((*input)[point_index]);//*
     }
@@ -191,7 +191,7 @@ pcl_ros_wrapper::PointCloudT::Ptr pcl_ros_wrapper::segmentation::project_to_plan
   const PointCloudT::Ptr&            cloud,
   const pcl::ModelCoefficients::Ptr& coefficients)
 {
-  auto projected_cloud = boost::make_shared<PointCloudT>();
+  auto projected_cloud = std::make_shared<PointCloudT>();
 
   pcl::ProjectInliers<pcl::PointXYZ> proj;
   proj.setModelType(pcl::SACMODEL_PLANE);

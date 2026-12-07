@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8.3)
+cmake_minimum_required(VERSION 3.8)
 project(pcl_ros_wrapper)
 
 # NOTE: The following three lines are needed to force compile PCL with -std=c++17 see
@@ -7,51 +7,40 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(catkin REQUIRED roscpp roslib tf)
-find_package(PCL 1.7 REQUIRED)
-
-catkin_package(
-  INCLUDE_DIRS
-  include
-  LIBRARIES
-  registration_wrapper
-  segmentation_wrapper
-  filters_wrapper
-  common_wrapper
-  DEPENDS
-  PCL)
-
-include_directories(include ${catkin_INCLUDE_DIRS} ${PCL_INCLUDE_DIRS})
+set(DEPENDENCIES rclcpp pcl_conversions sensor_msgs std_msgs)
+find_package(ament_cmake REQUIRED)
+foreach(dependency IN LISTS DEPENDENCIES)
+  find_package(${dependency} REQUIRED)
+endforeach()
+find_package(PCL 1.7 REQUIRED COMPONENTS common io kdtree search filters features
+                                         sample_consensus segmentation registration)
 
 # LIBRARIES
+# Only what is ported to ROS 2 Jazzy
+# Not built yet: src/common/surface.cpp, src/filters/upsampling.cpp, examples/, nodes/.
 
-add_library(registration_wrapper src/registration/icp.cpp)
-target_link_libraries(registration_wrapper ${PCL_LIBRARIES})
+add_library(common_wrapper SHARED src/common/general.cpp)
+add_library(segmentation_wrapper SHARED src/segmentation/sac.cpp)
+add_library(registration_wrapper SHARED src/registration/icp.cpp)
+set(LIBRARIES common_wrapper segmentation_wrapper registration_wrapper)
 
-add_library(segmentation_wrapper src/segmentation/sac.cpp)
-target_link_libraries(segmentation_wrapper ${PCL_LIBRARIES})
+foreach(library IN LISTS LIBRARIES)
+  target_include_directories(${library} PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+  target_include_directories(${library} SYSTEM PUBLIC ${PCL_INCLUDE_DIRS})
+  target_link_libraries(${library} ${PCL_LIBRARIES})
+  ament_target_dependencies(${library} ${DEPENDENCIES})
+endforeach()
 
-add_library(filters_wrapper src/filters/upsampling.cpp)
-target_link_libraries(filters_wrapper ${PCL_LIBRARIES})
+install(DIRECTORY include/ DESTINATION include)
+install(TARGETS ${LIBRARIES}
+  EXPORT export_${PROJECT_NAME}
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin)
 
-add_library(common_wrapper src/common/general.cpp src/common/surface.cpp)
-target_link_libraries(common_wrapper ${PCL_LIBRARIES})
+ament_export_include_directories(include)
+ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
+ament_export_dependencies(${DEPENDENCIES} PCL)
 
-# EXAMPLES
-
-add_executable(crop_box_example examples/crop_box.cpp)
-target_link_libraries(crop_box_example ${PCL_LIBRARIES})
-
-add_executable(voxel_grid_example examples/voxel_grid.cpp)
-target_link_libraries(voxel_grid_example ${PCL_LIBRARIES})
-
-add_executable(outlier_filter_example examples/outlier_filter.cpp)
-target_link_libraries(outlier_filter_example ${PCL_LIBRARIES})
-
-add_executable(sample_consensus_example examples/sample_consensus.cpp)
-target_link_libraries(sample_consensus_example ${PCL_LIBRARIES} segmentation_wrapper)
-
-# NODES
-add_executable(avg_depth nodes/avg_depth.cpp)
-target_link_libraries(avg_depth ${PCL_LIBRARIES})
-target_link_libraries(avg_depth ${catkin_LIBRARIES})
+ament_package()

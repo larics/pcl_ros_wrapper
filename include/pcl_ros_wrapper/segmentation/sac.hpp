@@ -3,7 +3,7 @@
 
 #include <pcl/segmentation/sac_segmentation.h>
 #include <pcl/filters/project_inliers.h>
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include <pcl_ros_wrapper/common/types.hpp>
 #include <pcl_ros_wrapper/common/type_traits.hpp>
@@ -30,6 +30,9 @@ namespace segmentation {
   {
     int    ransac_iterations;
     double distance_threshold;
+
+    Eigen::Vector3f axis      = Eigen::Vector3f::Zero();
+    double          eps_angle = 0.0;// [rad]
   };
 
   /**
@@ -48,19 +51,25 @@ namespace segmentation {
 
     pcl::SACSegmentation<PointType> seg;
     seg.setOptimizeCoefficients(true);
-    seg.setModelType(pcl::SACMODEL_PLANE);
+    if (params.axis.isZero()) {
+      seg.setModelType(pcl::SACMODEL_PLANE);
+    } else {
+      seg.setModelType(pcl::SACMODEL_PERPENDICULAR_PLANE);
+      seg.setAxis(params.axis);
+      seg.setEpsAngle(params.eps_angle);
+    }
     seg.setMethodType(pcl::SAC_RANSAC);
     seg.setMaxIterations(params.ransac_iterations);
     seg.setDistanceThreshold(params.distance_threshold);
 
     if constexpr (std::is_same<T, element_type_t<T>>::value) {
-      seg.setInputCloud(boost::make_shared<element_type_t<T>>(input));
+      seg.setInputCloud(std::make_shared<element_type_t<T>>(input));
     } else {
       seg.setInputCloud(input);
     }
 
-    auto inliers      = boost::make_shared<pcl::PointIndices>();
-    auto coefficients = boost::make_shared<pcl::ModelCoefficients>();
+    auto inliers      = std::make_shared<pcl::PointIndices>();
+    auto coefficients = std::make_shared<pcl::ModelCoefficients>();
     seg.segment(*inliers, *coefficients);
     return plane_info{ inliers, coefficients };
   }
@@ -80,7 +89,8 @@ namespace segmentation {
 
 
   /**
-   * @brief Crop the largest ground plane from the given input cloud. Crop only detected plane points.
+   * @brief Crop the largest ground plane from the given input cloud. Crop only detected
+   * plane points.
    *
    * @param input Given input cloud.
    * @param params Plane detection parameters.
@@ -88,8 +98,8 @@ namespace segmentation {
    * @param verbose Output shown if true.
    */
   void crop_ground_plane_smart(PointCloudT::Ptr&             input,
-                         const plane_detection_params& params,
-                         bool                          verbose      = false);
+                               const plane_detection_params& params,
+                               bool                          verbose = false);
 
   /**
    * @brief Iteratively detect and remove ground planes from the given point cloud.

@@ -1,8 +1,8 @@
 #ifndef IO_COMMON_HPP
 #define IO_COMMON_HPP
 
-#include <ros/ros.h>
-#include <sensor_msgs/PointCloud2.h>
+#include <sensor_msgs/msg/point_cloud2.hpp>
+#include <std_msgs/msg/header.hpp>
 
 #include <pcl_ros_wrapper/common/types.hpp>
 
@@ -34,14 +34,23 @@ namespace common {
   PointCloudT::Ptr load_pcl_or_die(const std::string& infile);
 
   /**
-   * @brief Convert a PCL PointCloud type to 'sensor_msgs::PointCloud2'
+   * @brief Convert a PCL PointCloud type to 'sensor_msgs::msg::PointCloud2'
    *
    * @param cloud A Point Cloud to be converted.
-   * @param frame Frame of the converted point cloud.
-   * @return A sensor_msgs::PointCloud2 point cloud.
+   * @param header Header (frame and stamp) of the converted point cloud.
+   * @return A sensor_msgs::msg::PointCloud2 point cloud.
    */
-  sensor_msgs::PointCloud2 toPointcloud2(const PointCloudT& cloud,
-                                         const std::string& frame = "mavros/world");
+  sensor_msgs::msg::PointCloud2 toPointcloud2(const PointCloudT&           cloud,
+                                              const std_msgs::msg::Header& header);
+
+  /**
+   * @brief Convert a 'sensor_msgs::msg::PointCloud2' to a PCL PointCloud, keeping only
+   * finite points.
+   *
+   * @param msg A ROS point cloud with x, y and z fields.
+   * @return A Pointer to the finite points (unorganized).
+   */
+  PointCloudT::Ptr fromPointcloud2(const sensor_msgs::msg::PointCloud2& msg);
 
   /**
    * @brief Check if a given point is inside the pointcloud.

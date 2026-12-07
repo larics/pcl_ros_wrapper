@@ -19,7 +19,7 @@ namespace filters {
    * @return PointCloudT::Ptr A cropped point cloud pointer
    */
   template<typename T>
-  boost::shared_ptr<RemoveConst<element_type_t<T>>> do_crop_box(
+  std::shared_ptr<RemoveConst<element_type_t<T>>> do_crop_box(
     const T&               input,
     const Eigen::Vector4f& minCoords,
     const Eigen::Vector4f& maxCoords,
@@ -27,12 +27,12 @@ namespace filters {
   {
     using CloudType = RemoveConst<element_type_t<T>>;
     using PointType = typename CloudType::value_type;
-    auto output     = boost::make_shared<CloudType>();
+    auto output     = std::make_shared<CloudType>();
 
     pcl::CropBox<PointType> boxFilter;
     // Check if pointer
     if constexpr (std::is_same<T, element_type_t<T>>::value) {
-      boxFilter.setInputCloud(boost::make_shared<element_type_t<T>>(input));
+      boxFilter.setInputCloud(std::make_shared<element_type_t<T>>(input));
     } else {
       boxFilter.setInputCloud(input);
     }
@@ -59,13 +59,13 @@ namespace filters {
                                       const Eigen::Vector4f& maxCoords,
                                       bool                   negative = false)
   {
-    pcl::IndicesPtr output = boost::make_shared<std::vector<int>>();
+    pcl::IndicesPtr output = std::make_shared<std::vector<int>>();
     using CloudType        = RemoveConst<element_type_t<T>>;
     using PointType        = typename CloudType::value_type;
     pcl::CropBox<PointType> boxFilter;
     // Check if pointer
     if constexpr (std::is_same<T, element_type_t<T>>::value) {
-      boxFilter.setInputCloud(boost::make_shared<element_type_t<T>>(input));
+      boxFilter.setInputCloud(std::make_shared<element_type_t<T>>(input));
     } else {
       boxFilter.setInputCloud(input);
     }
@@ -81,7 +81,7 @@ namespace filters {
    *
    * @tparam T Type of the given Point Cloud.
    * @param input A given point cloud.
-	 * @param centroid A translation centroid.
+   * @param centroid A translation centroid.
    * @param boxMin Minimum box coordinates.
    * @param boxMax Maximum box coordinates.
    * @param rpy Box rotation.
@@ -96,7 +96,7 @@ namespace filters {
                                             const Eigen::Vector3f& rpy,
                                             bool                   negative = false)
   {
-    auto                        output = boost::make_shared<PointCloudT>();
+    auto                        output = std::make_shared<PointCloudT>();
     pcl::CropBox<pcl::PointXYZ> boxFilter;
     boxFilter.setMax(boxMax);
     boxFilter.setMin(boxMin);

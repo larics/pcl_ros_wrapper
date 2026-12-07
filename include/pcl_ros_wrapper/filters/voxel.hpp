@@ -10,8 +10,8 @@ namespace filters {
 
   /**
    * @brief Apply Voxel Grid filter on the given point cloud.
-   * 
-   * @tparam T 
+   *
+   * @tparam T
    * @param input A given point cloud.
    * @param leaf_size_x Leaf size in x direction.
    * @param leaf_size_y Leaf size in y direction
@@ -19,18 +19,18 @@ namespace filters {
    * @return Pointer to the filtered pointcloud result
    */
   template<typename T>
-  boost::shared_ptr<RemoveConst<element_type_t<T>>> do_voxel_filtering(const T& input,
-                                                                       float leaf_size_x,
-                                                                       float leaf_size_y,
-                                                                       float leaf_size_z)
+  std::shared_ptr<RemoveConst<element_type_t<T>>> do_voxel_filtering(const T& input,
+                                                                     float    leaf_size_x,
+                                                                     float    leaf_size_y,
+                                                                     float    leaf_size_z)
   {
     using CloudType = RemoveConst<element_type_t<T>>;
     using PointType = typename CloudType::value_type;
-    auto output     = boost::make_shared<CloudType>();
+    auto output     = std::make_shared<CloudType>();
 
     pcl::VoxelGrid<PointType> voxel;
     if constexpr (std::is_same<T, element_type_t<T>>::value) {
-      voxel.setInputCloud(boost::make_shared<element_type_t<T>>(input));
+      voxel.setInputCloud(std::make_shared<element_type_t<T>>(input));
     } else {
       voxel.setInputCloud(input);
     }
